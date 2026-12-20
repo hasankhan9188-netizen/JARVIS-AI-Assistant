@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="jarvis_brand">J.A.R.V.I.S.</string>
+    <string name="jarvis_subtitle">Personal AI Voice Assistant</string>
+    <string name="start_jarvis">Start JARVIS</string>
+    <string name="guest_mode_title">Private Local Guest Mode</string>
+    <string name="guest_mode_subtitle">No account, email, or sign-in required. All voice memory, reminders, and Reel scripts stay private on your device.</string>
+    <string name="nav_core">Core</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_tools">Tools</string>
+    <string name="status_standby">STANDBY</string>
+    <string name="status_listening">LISTENING</string>
+    <string name="status_thinking">THINKING</string>
+    <string name="status_speaking">SPEAKING</string>
+    <string name="mic_permission_needed">Microphone permission is required for real-time voice commands.</string>
+    <string name="notification_channel_name">Jarvis Reminders</string>
+    <string name="notification_channel_desc">Scheduled task and reminder alerts from Jarvis</string>
+    <string name="wake_channel_name">Jarvis Wake Word</string>
+    <string name="wake_channel_desc">Shows when Jarvis is actively listening for Hello JARVIS</string>
+    <string name="vpn_channel_name">Jarvis Safe Browsing Shield</string>
+    <string name="vpn_channel_desc">Optional local DNS adult-content filtering status</string>
+    <string name="message_placeholder">Ask Jarvis in Hindi or English…</string>
+    <string name="send_command">Send command</string>
+    <string name="voice_command">Start or stop voice listening</string>
+    <string name="stop_speaking">Stop speaking</string>
+    <string name="clear_memory">Clear chat memory</string>
+    <string name="add_task">Add Task</string>
+    <string name="create_reel">Generate Reel Blueprint</string>
+</resources>

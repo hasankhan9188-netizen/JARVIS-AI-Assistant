@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidStringList(items, maxItems, maxItemLen) {
+      return items is list &&
+        items.size() <= maxItems &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= maxItemLen));
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.role in ['user', 'model'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+        data.language in ['hi', 'en', 'mixed'] &&
+        isOptionalString(data, 'actionSummary', 300) &&
+        (!('sources' in data) || data.sources == null || isValidStringList(data.sources, 10, 500));
+    }
+
+    function isValidTask(data, userId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        isOptionalString(data, 'notes', 2000) &&
+        data.category in ['TASK', 'REMINDER', 'MESSAGE', 'EMAIL', 'CONTENT'] &&
+        data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+        isOptionalString(data, 'dueTimeText', 80) &&
+        (!('dueEpochMs' in data) || data.dueEpochMs == null || (data.dueEpochMs is int && data.dueEpochMs >= 0)) &&
+        data.completed is bool;
+    }
+
+    function isValidReel(data, userId) {
+      return data.userId is string &&
+        data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 400 &&
+        data.language in ['hi', 'en', 'hinglish'] &&
+        data.style in ['STORYTELLING', 'TUTORIAL', 'MOTIVATIONAL', 'TECH', 'LIFESTYLE'] &&
+        data.durationSeconds is int && data.durationSeconds >= 5 && data.durationSeconds <= 180 &&
+        data.hook is string && data.hook.size() <= 600 &&
+        data.script is string && data.script.size() <= 8000 &&
+        data.voiceoverPrompt is string && data.voiceoverPrompt.size() <= 4000 &&
+        data.videoPrompt is string && data.videoPrompt.size() <= 4000 &&
+        data.caption is string && data.caption.size() <= 2200 &&
+        isValidStringList(data.hashtags, 30, 80) &&
+        isValidStringList(data.scenes, 12, 600) &&
+        data.aspectRatio == '9:16';
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(messageId) &&
+        incoming().keys().hasAll(['userId', 'role', 'text', 'language', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'role', 'text', 'language', 'actionSummary', 'sources', 'createdAt']) &&
+        isValidMessage(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt);
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(taskId) &&
+        incoming().keys().hasAll(['userId', 'title', 'category', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'notes', 'category', 'priority', 'dueTimeText', 'dueEpochMs', 'completed', 'createdAt', 'updatedAt']) &&
+        isValidTask(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+      allow update: if isOwner(userId) &&
+        isValidId(taskId) &&
+        isValidTask(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'category', 'priority', 'dueTimeText', 'dueEpochMs', 'completed', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    match /users/{userId}/reels/{reelId} {
+      allow get: if isOwner(userId) && isValidId(reelId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(reelId) &&
+        incoming().keys().hasAll(['userId', 'title', 'topic', 'language', 'style', 'durationSeconds', 'hook', 'script', 'voiceoverPrompt', 'videoPrompt', 'caption', 'hashtags', 'scenes', 'aspectRatio', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'topic', 'language', 'style', 'durationSeconds', 'hook', 'script', 'voiceoverPrompt', 'videoPrompt', 'caption', 'hashtags', 'scenes', 'aspectRatio', 'createdAt', 'updatedAt']) &&
+        isValidReel(incoming(), userId) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+      allow update: if isOwner(userId) &&
+        isValidId(reelId) &&
+        isValidReel(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'topic', 'language', 'style', 'durationSeconds', 'hook', 'script', 'voiceoverPrompt', 'videoPrompt', 'caption', 'hashtags', 'scenes', 'aspectRatio', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(reelId);
+    }
+  }
+}
